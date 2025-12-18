@@ -158,4 +158,182 @@
         </div>
     </div>
 </div>
+
+
+<!-- Секция комментариев -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-light py-3">
+                <h3 class="h5 mb-0">
+                    <i class="fas fa-comments me-2 text-primary"></i>Комментарии 
+                    <span class="badge bg-primary">{{ $car->comments->count() }}</span>
+                </h3>
+            </div>
+            <div class="card-body p-4">
+                
+                <!-- Форма добавления комментария -->
+                @auth
+                    <div class="mb-4">
+                        <form action="{{ route('comments.store') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="car_id" value="{{ $car->id }}">
+                            
+                            <div class="mb-3">
+                                <label for="content" class="form-label fw-semibold">
+                                    Добавить комментарий
+                                    @if(auth()->user()->isFriendWith($car->user))
+                                        <span class="badge bg-success ms-2">
+                                            <i class="fas fa-user-friends me-1"></i>Друг автора
+                                        </span>
+                                    @endif
+                                </label>
+                                <textarea class="form-control @error('content') is-invalid @enderror" 
+                                          id="content" name="content" rows="3" 
+                                          placeholder="Напишите ваш комментарий..." required>{{ old('content') }}</textarea>
+                                @error('content')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <div class="form-text">
+                                    Комментарии видны всем пользователям. Будьте вежливы.
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="fas fa-paper-plane me-2"></i>Отправить
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <hr>
+                @else
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Для добавления комментария нужно 
+                        <a href="{{ route('login') }}" class="alert-link">войти в систему</a>.
+                    </div>
+                @endauth
+
+                <!-- Список комментариев -->
+                @if($car->comments->isEmpty())
+                    <div class="text-center py-4">
+                        <div class="text-muted mb-2">
+                            <i class="fas fa-comment-slash fa-2x"></i>
+                        </div>
+                        <p class="text-muted">Пока нет комментариев. Будьте первым!</p>
+                    </div>
+                @else
+                    <div class="comments-list">
+                        @foreach($car->comments as $comment)
+                            <div class="comment-item mb-4 pb-4 border-bottom 
+                                @if($comment->isFromFriend()) border-start border-3 border-success border-opacity-75 ps-3 @endif">
+                                
+                                <!-- Заголовок комментария -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-2">
+                                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">
+                                                {{ $comment->user->name }}
+                                                @if($comment->user->is_admin)
+                                                    <span class="badge bg-danger ms-1">
+                                                        <i class="fas fa-crown"></i> Админ
+                                                    </span>
+                                                @endif
+                                                @if($comment->isFromFriend())
+                                                    <span class="badge bg-success ms-1">
+                                                        <i class="fas fa-user-friends"></i> Друг
+                                                    </span>
+                                                @endif
+                                            </h6>
+                                            <small class="text-muted">
+                                                <i class="far fa-clock me-1"></i>
+                                                {{ $comment->created_at->diffForHumans() }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Действия с комментарием -->
+                                    @auth
+                                        @if(auth()->id() == $comment->user_id || auth()->user()->is_admin)
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary border-0" type="button" 
+                                                        data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    @if(auth()->id() == $comment->user_id)
+                                                        <li>
+                                                            <button class="dropdown-item" type="button" 
+                                                                    data-bs-toggle="modal" 
+                                                                    data-bs-target="#editCommentModal{{ $comment->id }}">
+                                                                <i class="fas fa-edit me-2"></i>Редактировать
+                                                            </button>
+                                                        </li>
+                                                    @endif
+                                                    <li>
+                                                        <form action="{{ route('comments.destroy', $comment) }}" method="POST">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="dropdown-item text-danger"
+                                                                    onclick="return confirm('Удалить комментарий?')">
+                                                                <i class="fas fa-trash me-2"></i>Удалить
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        @endif
+                                    @endauth
+                                </div>
+                                
+                                <!-- Текст комментария -->
+                                <div class="comment-content ms-1">
+                                    <p class="mb-0">{{ $comment->content }}</p>
+                                </div>
+                                
+                                <!-- Модальное окно для редактирования -->
+                                @auth
+                                    @if(auth()->id() == $comment->user_id)
+                                        <div class="modal fade" id="editCommentModal{{ $comment->id }}" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Редактировать комментарий</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form action="{{ route('comments.update', $comment) }}" method="POST">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <div class="modal-body">
+                                                            <div class="mb-3">
+                                                                <label for="editContent{{ $comment->id }}" class="form-label">Текст комментария</label>
+                                                                <textarea class="form-control" id="editContent{{ $comment->id }}" 
+                                                                          name="content" rows="4" required>{{ $comment->content }}</textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                            <button type="submit" class="btn btn-primary">Сохранить</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @endauth
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
 @endsection

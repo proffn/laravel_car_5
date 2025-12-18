@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CarController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FriendshipController;
+use App\Http\Controllers\FeedController;
 
 // Главная страница - перенаправляем на автомобили
 Route::get('/', function () {
@@ -32,3 +35,23 @@ Route::middleware(['auth', 'can:admin-access'])->group(function () {
     Route::post('admin/cars/{id}/restore', [CarController::class, 'restore'])->name('cars.restore');
     Route::delete('admin/cars/{id}/force-delete', [CarController::class, 'forceDelete'])->name('cars.force-delete'); 
 });
+
+
+
+//  ЛАБОРАТОРНАЯ РАБОТА №5 
+
+// Маршруты для комментариев
+Route::resource('comments', CommentController::class)->only(['store', 'update', 'destroy']);
+
+// Маршруты для дружбы
+Route::prefix('friends')->name('friends.')->middleware('auth')->group(function () {
+    Route::get('/', [FriendshipController::class, 'index'])->name('index');
+    Route::post('/{user}/add', [FriendshipController::class, 'sendRequest'])->name('send');
+    Route::post('/{friendship}/accept', [FriendshipController::class, 'acceptRequest'])->name('accept');
+    Route::post('/{friendship}/reject', [FriendshipController::class, 'rejectRequest'])->name('reject');
+    Route::delete('/{friendship}/remove', [FriendshipController::class, 'removeFriend'])->name('remove');
+    Route::get('/requests', [FriendshipController::class, 'requests'])->name('requests');
+});
+
+// Лента друзей
+Route::get('/feed', [FeedController::class, 'index'])->middleware('auth')->name('feed');

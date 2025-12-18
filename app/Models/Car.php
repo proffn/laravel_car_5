@@ -36,47 +36,71 @@ class Car extends Model
         return number_format($this->mileage, 0, '.', ' ') . ' км';
     }
 
-public function getImageUrlAttribute()
-{
-    if ($this->image) {
-        // Пробуем найти файл в разных местах
-        $filename = basename($this->image);
-        
-        // 1. В public/storage/cars/
-        $publicPath = 'storage/cars/' . $filename;
-        if (file_exists(public_path($publicPath))) {
-            return asset($publicPath);
-        }
-        
-        // 2. В storage/app/public/cars/
-        $storagePath = storage_path('app/public/cars/' . $filename);
-        if (file_exists($storagePath)) {
-            // Копируем в public/storage/cars/
-            $destPath = public_path('storage/cars/' . $filename);
-            if (!file_exists($destPath)) {
-                copy($storagePath, $destPath);
+    public function getImageUrlAttribute()
+    {
+        if ($this->image) {
+            // Пробуем найти файл в разных местах
+            $filename = basename($this->image);
+            
+            // 1. В public/storage/cars/
+            $publicPath = 'storage/cars/' . $filename;
+            if (file_exists(public_path($publicPath))) {
+                return asset($publicPath);
             }
-            return asset('storage/cars/' . $filename);
+            
+            // 2. В storage/app/public/cars/
+            $storagePath = storage_path('app/public/cars/' . $filename);
+            if (file_exists($storagePath)) {
+                // Копируем в public/storage/cars/
+                $destPath = public_path('storage/cars/' . $filename);
+                if (!file_exists($destPath)) {
+                    copy($storagePath, $destPath);
+                }
+                return asset('storage/cars/' . $filename);
+            }
+            
+            if (strpos($this->image, 'cars/') === 0) {
+                $cleanName = substr($this->image, 5);
+                return asset('storage/cars/' . $cleanName);
+            }
         }
         
-        if (strpos($this->image, 'cars/') === 0) {
-            $cleanName = substr($this->image, 5);
-            return asset('storage/cars/' . $cleanName);
-        }
+        return asset('images/no-image.jpg');
     }
-    
-    return asset('images/no-image.jpg');
-}
+
     // Связь с пользователем
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
+    // ========== ЛАБОРАТОРНАЯ РАБОТА №5 ==========
+    
+    // Связь с комментариями
+    public function comments()
+    {
+        return $this->hasMany(Comment::class)->latest();
+    }
+
     // Проверка, является ли пользователь владельцем
     public function isOwnedBy(User $user)
     {
         return $this->user_id === $user->id;
+    }
+
+    // Получить комментарии от друзей текущего пользователя
+    public function commentsFromFriends()
+    {
+        if (!auth()->check()) {
+            return collect(); // Пустая коллекция для гостей
+        }
+        
+        $currentUser = auth()->user();
+        $friendIds = $currentUser->allFriends()->pluck('id');
+        
+        return $this->comments()
+            ->whereIn('user_id', $friendIds)
+            ->get();
     }
 
     // Events/Closures для проверки прав на уровне модели
