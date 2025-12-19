@@ -74,7 +74,7 @@ class Car extends Model
         return $this->belongsTo(User::class);
     }
 
-    // ========== ЛАБОРАТОРНАЯ РАБОТА №5 ==========
+    //  ЛАБОРАТОРНАЯ РАБОТА №5 
     
     // Связь с комментариями
     public function comments()

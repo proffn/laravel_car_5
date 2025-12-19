@@ -35,7 +35,7 @@ class User extends Authenticatable
         return $this->hasMany(Car::class);
     }
 
-    // ========== ЛАБОРАТОРНАЯ РАБОТА №5 ==========
+    //  ЛАБОРАТОРНАЯ РАБОТА №5 
     
     // Связь с комментариями
     public function comments()
